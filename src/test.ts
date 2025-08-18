@@ -32,9 +32,12 @@ console.log("request data:", p1.toBuffer());
 const okt = new Okotemp("/dev/ttyOkotemp", 19200);
 
 const pak = okt.requestData();
-pak.then(p => {
-        console.log("got data", p);
-        console.log(p.data);
+pak.then(async p => {
+        for (let i = 0; i < 10; i++) {
+            p = await okt.requestData();
+            console.log(p.data);
+            console.log(p.toPayload());
+        }
     })
     .catch(err => console.error(err))
     .finally(() => okt.close());

@@ -5,7 +5,8 @@
     "main": "dist/test.js",
     "scripts": {
         "start": "tsc && node .",
-        "build": "tsc && cp src/*.html dist"
+        "build": "tsc && cp src/*.html dist",
+        "test": "tsc && node dist/test.js"
     },
     "author": "zocker_160",
     "license": "ISC",
