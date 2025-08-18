@@ -60,7 +60,7 @@ export = function (RED: NodeAPI) {
                     .then(p => {
                         this.status({});
 
-                        msg.payload = p.data;
+                        msg.payload = p.toPayload();
                         send(msg);
                         done();
                     })

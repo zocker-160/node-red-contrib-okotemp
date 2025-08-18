@@ -10,6 +10,25 @@ import {
 import assert from "node:assert/strict";
 
 
+interface DataPayload {
+    time: number
+    outputs: boolean[] // array[16]
+    temps: number[]    // array[16]
+    tsoll: number[]    // array[3]
+    status: number[]   // array[20]
+
+    tvl: number
+    trl: number
+    dt: number
+    dFL: number
+    power: number
+    powerDay: number
+    powerTotal: number
+
+    spezWkap: number
+}
+
+
 export class Package {
     sourceID: ID
     destID: ID
@@ -102,6 +121,62 @@ export class Package {
         return buf.toBuffer();
     }
 
+    toPayload(): DataPayload | undefined {
+        if (!this.data) {
+            return;
+        }
+        const buf = SmartBuffer.fromBuffer(this.data);
+
+        const time = buf.readUInt16BE();
+        const outputs: boolean[] = [];
+
+        const output = buf.readInt16BE();
+        for (let i = 0; i < 16; i++) {
+            outputs[i] = ((output >> i) & 1) == 1;
+        }
+
+        const temps: number[] = [];
+        for (let i = 0; i < 16; i++) {
+            temps[i] = buf.readInt16BE() * 0.1;
+        }
+
+        const tsoll: number[] = [];
+        for (let i = 0; i < 3; i++) {
+            tsoll[i] = buf.readInt16BE() * 0.1;
+        }
+
+        const tvl = buf.readInt16BE() * 0.1;
+        const trl = buf.readInt16BE() * 0.1;
+        const dt = buf.readInt16BE() * 0.1;
+
+        const dFL = buf.readUInt16BE() * 0.1;
+        const power = buf.readUInt16BE() * 0.01;
+        const powerDay = buf.readUInt16BE() * 0.1;
+        const powerTotal = buf.readUInt16BE() * 0.01;
+
+        const status: number[] = [];
+        for (let i = 0; i < 20; i++) {
+            status[i] = buf.readUInt16BE();
+        }
+
+        const spezWKap = buf.readUInt8() * 0.1;
+
+        return {
+            time: time,
+            outputs: outputs,
+            temps: temps,
+            tsoll: tsoll,
+            tvl: tvl,
+            trl: trl,
+            dt: dt,
+            dFL: dFL,
+            power: power,
+            powerDay: powerDay,
+            powerTotal: powerTotal,
+            status: status,
+            spezWkap: spezWKap
+        };
+    }
 }
 
 
