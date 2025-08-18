@@ -1,4 +1,4 @@
-import { NodeAPI, NodeDef } from "node-red";
+import { NodeAPI, NodeDef, NodeStatus } from "node-red";
 import { Okotemp } from "./oekotemp";
 import { SerialPortNode, SerialSingleton } from "./singleton";
 
@@ -24,12 +24,6 @@ export = function (RED: NodeAPI) {
 
         this.on("input", (msg, send, done) => {
             try {
-                const serial = RED.nodes.getNode(config.serial) as SerialPortNode;
-                if (!serial) {
-                    done(new Error("serial port config node not available"));
-                    return null;
-                }
-
                 if (serial.singleton.inUse) {
                     this.status({
                         fill: "yellow",
@@ -63,22 +57,22 @@ export = function (RED: NodeAPI) {
                 );
 
                 okotemp.requestData()
-                .then(p => {
-                    this.status({});
-                    
-                    msg.payload = p.data;
-                    send(msg);
-                    done();
-                })
-                .catch(err => done(err))
-                .finally(() => {
-                    okotemp.close();
+                    .then(p => {
+                        this.status({});
 
-                    serial.singleton.inUse = false;
-                    serial.singleton.event.emit("done");
+                        msg.payload = p.data;
+                        send(msg);
+                        done();
+                    })
+                    .catch(err => done(err))
+                    .finally(() => {
+                        okotemp.close();
 
-                    done();
-                });
+                        serial.singleton.inUse = false;
+                        serial.singleton.event.emit("done");
+
+                        done();
+                    });
             }
             catch (error) {
                 if (error instanceof Error) {
@@ -90,5 +84,6 @@ export = function (RED: NodeAPI) {
             }
 
         });
+
     });
 }

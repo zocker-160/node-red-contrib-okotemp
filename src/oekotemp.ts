@@ -35,7 +35,10 @@ export class Okotemp {
         this.error = error;
     }
 
-    async requestData(): Promise<Package> {
+    // this function is not actually needed because
+    // Ökotemp was lazy when implementing and answers requests
+    // even if we have no handle, making the handle requerst pointless
+    async requestDataWithHandle(): Promise<Package> {
         return this.requestHandle()
             .then(() => {
                 this.status?.("requesting current dataset");
@@ -45,11 +48,18 @@ export class Okotemp {
             .finally(() => this.releaseHandle());
     }
 
+    async requestData(): Promise<Package> {
+        this.status?.("requesting current dataset");
+
+        return this.sendPackage(Package.requestData())
+            .then(() => this.waitFor(CMDIndicator.Answer, CMD.DataOekotemp));
+    }
+
     close() {
         this.serialPort.close();
     }
 
-    private async requestHandle(): Promise<void> {
+    async requestHandle(): Promise<void> {
         this.status?.("requesting handle");
 
         return this.waitFor(CMDIndicator.Offer, CMD.Token)
@@ -59,7 +69,7 @@ export class Okotemp {
             .catch((err) => this.error?.(err));
     }
 
-    private async releaseHandle(): Promise<void> {
+    async releaseHandle(): Promise<void> {
         this.status?.("releasing handle");
 
         return this.sendPackage(Package.offerToken())
