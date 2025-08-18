@@ -2,6 +2,7 @@ import { DelimiterParser, SerialPort } from "serialport";
 import { CMD, CMDIndicator, MSG_END } from "./constants";
 import { Package } from "./package";
 import { once } from "events";
+import { AssertionError } from "assert";
 
 
 export class Okotemp {
@@ -52,7 +53,15 @@ export class Okotemp {
         this.status?.("requesting current dataset");
 
         return this.sendPackage(Package.requestData())
-            .then(() => this.waitFor(CMDIndicator.Answer, CMD.DataOekotemp));
+            .then(() => this.waitFor(CMDIndicator.Answer, CMD.DataOekotemp))
+            .catch(err => {
+                if (err instanceof WrongPackage || err instanceof AssertionError) {
+                    return this.requestData();
+                }
+                else {
+                    return Promise.reject(err);
+                }
+            });
     }
 
     close() {
@@ -103,6 +112,10 @@ export class Okotemp {
         let retry = 0;
 
         while (retry <= this.retryCount) {
+            if (retry > 0) {
+                console.log("retry", retry);
+            }
+
             const nextPak = await this.getNextPackage();
             if (nextPak.cmdIndicator === cmdInd && nextPak.cmd === cmd) {
                 return Promise.resolve(nextPak);
@@ -112,7 +125,7 @@ export class Okotemp {
             }
         }
 
-        return Promise.reject(new Error("expected package did not arrive"));
+        return Promise.reject(new WrongPackage());
     }
 
     private async getNextPackage(): Promise<Package> {
@@ -122,4 +135,11 @@ export class Okotemp {
         return Promise.resolve(Package.fromBuffer(buffer));
     }
 
+}
+
+
+export class WrongPackage extends Error {
+    constructor() {
+        super("expected package did not arrive");
+    }
 }
