@@ -113,7 +113,7 @@ export class Okotemp {
 
         while (retry <= this.retryCount) {
             if (retry > 0) {
-                console.log("retry", retry);
+                if (this.debugMode) console.log("retry", retry);
             }
 
             const nextPak = await this.getNextPackage();
